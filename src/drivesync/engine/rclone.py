@@ -16,10 +16,9 @@ from datetime import UTC, datetime
 from enum import StrEnum
 from pathlib import Path
 
-from drivesync.config import Compare, FolderConfig, GeneralConfig, Mode
+from drivesync.config import VERSIONS_SUFFIX, Compare, FolderConfig, GeneralConfig, Mode
 
 MIN_RCLONE_VERSION = (1, 66, 0)
-VERSIONS_SUFFIX = ".versions"
 _VERSION_RE = re.compile(r"rclone v(\d+)\.(\d+)\.(\d+)")
 _ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
 

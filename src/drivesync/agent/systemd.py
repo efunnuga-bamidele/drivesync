@@ -4,7 +4,6 @@ and continues while the app window is closed."""
 from __future__ import annotations
 
 import os
-import shlex
 import shutil
 import subprocess
 import sys
@@ -28,8 +27,16 @@ def agent_command() -> list[str]:
     return [sys.executable, "-m", "drivesync", "agent"]
 
 
+def systemd_quote(arg: str) -> str:
+    """Quote one ExecStart argument the way systemd parses it (not shell quoting):
+    backslash and double quote are escaped, and % / $ are doubled so systemd does not
+    expand them as specifiers or environment variables."""
+    escaped = arg.replace("\\", "\\\\").replace('"', '\\"').replace("%", "%%")
+    return '"' + escaped.replace("$", "$$") + '"'
+
+
 def render_unit(command: list[str]) -> str:
-    exec_start = " ".join(shlex.quote(part) for part in command)
+    exec_start = " ".join(systemd_quote(part) for part in command)
     return (
         "[Unit]\n"
         "Description=DriveSync background agent (Google Drive backup and sync)\n"

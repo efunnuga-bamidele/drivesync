@@ -42,7 +42,9 @@ rclone is included in the AppImage — nothing else to install.
 
 1. **Settings → Connect Google account.** Your browser opens; sign in and click *Allow*.
 2. **Folders → Add folder.** Pick a folder (e.g. `~/Documents`); the Drive folder is
-   suggested as `Backups/Documents`. Choose the mode and how often.
+   suggested as `Backups/Documents`. Choose the mode and how often. Each folder needs its
+   own Drive folder — DriveSync refuses targets that overlap, so one folder's sync or
+   clean-up can never touch another's files.
 3. Leave **"Keep syncing in the background, also after restart"** ticked (it is by
    default). Done — you can close the window.
 

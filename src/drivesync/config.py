@@ -33,6 +33,18 @@ DEFAULT_EXCLUDES: tuple[str, ...] = (
     "node_modules/**",
 )
 
+VERSIONS_SUFFIX = ".versions"
+
+
+def remote_path_is_absolute(path: str) -> bool:
+    return path.strip().startswith("/")
+
+
+def _overlaps(a: str, b: str) -> bool:
+    """True if one Drive path equals or contains the other."""
+    return a == b or a.startswith(b + "/") or b.startswith(a + "/")
+
+
 # Decided by the agent at run time (stored in state.db), never written to config.toml.
 RUNTIME_ONLY_FIELDS = frozenset({"needs_resync"})
 
@@ -115,8 +127,8 @@ class FolderConfig:
         remote = self.remote_path.strip().strip("/")
         if not remote:
             errors.append("Enter a Google Drive folder, e.g. Backups/Documents.")
-        elif ".." in Path(remote).parts:
-            errors.append("The Drive folder may not contain '..'.")
+        elif any(part in (".", "..") for part in remote.split("/")):
+            errors.append("The Drive folder may not contain '.' or '..'.")
         if not MIN_INTERVAL_MINUTES <= self.interval_minutes <= MAX_INTERVAL_MINUTES:
             errors.append(f"Frequency must be between {MIN_INTERVAL_MINUTES} minute and 7 days.")
         if self.version_retention_days < 1:
@@ -163,18 +175,43 @@ class AppConfig:
     def validate(self) -> list[str]:
         errors = self.general.validate()
         seen_local: set[str] = set()
-        seen_remote: set[str] = set()
         for f in self.folders:
             errors.extend(f"{f.name}: {e}" for e in f.validate())
             local = str(Path(f.local_path).expanduser().resolve())
-            remote = f.remote_path.strip().strip("/")
             if local in seen_local:
                 errors.append(f"{f.name}: this folder is already in the list.")
-            if remote in seen_remote:
-                errors.append(f"{f.name}: another folder already uses Drive folder {remote}.")
             seen_local.add(local)
-            seen_remote.add(remote)
+        errors.extend(
+            f"{self.folder(fid).name}: {why}" for fid, why in self.unsafe_folders().items()
+        )
         return errors
+
+    def unsafe_folders(self) -> dict[str, str]:
+        """Folders whose Drive target could make a sync or clean-up touch files outside it.
+
+        The agent refuses to run these even if config.toml was edited by hand.
+        """
+        problems: dict[str, str] = {}
+        norm = {f.id: f.remote_path.strip().strip("/") for f in self.folders}
+        for f in self.folders:
+            remote = norm[f.id]
+            if not remote or any(p in (".", "..") for p in remote.split("/")):
+                problems[f.id] = "the Drive folder is empty or contains '.' or '..'."
+                continue
+            if not self.general.remote_name and not remote_path_is_absolute(f.remote_path):
+                problems[f.id] = "without a Google remote the target must be a full local path."
+                continue
+            for other in self.folders:
+                if other.id == f.id:
+                    continue
+                theirs = norm[other.id]
+                for target in (theirs, theirs + VERSIONS_SUFFIX):
+                    if _overlaps(remote, target):
+                        problems[f.id] = (
+                            f"its Drive folder overlaps {other.name}'s ({theirs}); "
+                            "each folder needs its own separate Drive folder."
+                        )
+        return problems
 
     # ---- persistence -------------------------------------------------
     def to_dict(self) -> dict[str, Any]:
@@ -217,8 +254,16 @@ class AppConfig:
 
     def save(self, path: Path | None = None) -> None:
         path = path or config_path()
-        path.parent.mkdir(parents=True, exist_ok=True)
+        path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        os.chmod(path.parent, 0o700)  # DriveSync's own directory: settings + Google token
         tmp = path.with_suffix(".toml.tmp")
-        tmp.write_bytes(tomli_w.dumps(self.to_dict()).encode())
-        os.chmod(tmp, 0o600)  # may hold the Google client secret
+        data = tomli_w.dumps(self.to_dict()).encode()
+        # The file may hold the Google client secret: it is private from the first byte.
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        try:
+            os.fchmod(fd, 0o600)  # also tightens a stale tmp file left by a crash
+            os.write(fd, data)
+            os.fsync(fd)
+        finally:
+            os.close(fd)
         os.replace(tmp, path)

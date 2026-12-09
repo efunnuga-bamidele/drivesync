@@ -134,10 +134,17 @@ def install_update(
                 done += len(chunk)
                 if progress:
                     progress(done, total)
+            out.flush()
+            os.fsync(out.fileno())  # never swap in a file that a power cut could truncate
         if digest.hexdigest() != want:
             raise UpdateError("Downloaded file failed the checksum check; nothing was changed.")
         os.chmod(tmp, 0o755)
         os.replace(tmp, target)
+        dir_fd = os.open(target.parent, os.O_RDONLY)
+        try:
+            os.fsync(dir_fd)
+        finally:
+            os.close(dir_fd)
     finally:
         if tmp.exists():
             tmp.unlink()

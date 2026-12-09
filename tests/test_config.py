@@ -55,4 +55,4 @@ def test_duplicates_rejected(tmp_path: Path) -> None:
     b = FolderConfig(local_path=str(tmp_path), remote_path="A/")
     errors = AppConfig(folders=[a, b]).validate()
     assert any("already in the list" in e for e in errors)
-    assert any("another folder already uses" in e for e in errors)
+    assert any("overlaps" in e for e in errors)

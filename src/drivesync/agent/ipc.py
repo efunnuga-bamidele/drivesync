@@ -8,6 +8,7 @@ or ``{"ok": false, "error": "..."}``.
 from __future__ import annotations
 
 import contextlib
+import fcntl
 import json
 import logging
 import os
@@ -36,7 +37,10 @@ class _RequestHandler(socketserver.StreamRequestHandler):
     server: _Server
 
     def handle(self) -> None:
-        for raw in self.rfile:
+        while True:
+            raw = self.rfile.readline(MAX_LINE + 1)  # bounded: never buffers more than this
+            if not raw:
+                return
             if len(raw) > MAX_LINE:
                 self._send({"ok": False, "error": "request too large"})
                 return
@@ -71,18 +75,31 @@ class IpcServer:
         self._dispatch = dispatch
         self._server: _Server | None = None
         self._thread: threading.Thread | None = None
+        self._lock_fd: int | None = None
 
     def start(self) -> None:
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        if self.path.exists():
-            if _alive(self.path):
-                raise AgentError(f"Another DriveSync agent is already running ({self.path}).")
-            self.path.unlink()
-        old_umask = os.umask(0o177)
+        self.path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        # One agent per user: the lock is held for the agent's whole life, so two agents
+        # starting together can never both take over a stale socket.
+        lock_path = self.path.with_suffix(".lock")
+        lock_fd = os.open(lock_path, os.O_RDWR | os.O_CREAT, 0o600)
         try:
-            self._server = _Server(str(self.path), self._dispatch)
-        finally:
-            os.umask(old_umask)
+            fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            os.close(lock_fd)
+            raise AgentError(f"Another DriveSync agent is already running ({self.path}).") from None
+        self._lock_fd = lock_fd
+        try:
+            with contextlib.suppress(FileNotFoundError):
+                self.path.unlink()  # stale socket from an agent that was killed
+            old_umask = os.umask(0o177)
+            try:
+                self._server = _Server(str(self.path), self._dispatch)
+            finally:
+                os.umask(old_umask)
+        except OSError as exc:
+            self._release_lock()
+            raise AgentError(f"Could not open the control socket {self.path}: {exc}") from exc
         self._thread = threading.Thread(target=self._server.serve_forever, name="ipc", daemon=True)
         self._thread.start()
         log.info("listening on %s", self.path)
@@ -93,14 +110,12 @@ class IpcServer:
             self._server.server_close()
         with contextlib.suppress(FileNotFoundError):
             self.path.unlink()
+        self._release_lock()
 
-
-def _alive(path: Path) -> bool:
-    try:
-        IpcClient(path, timeout=1).call("ping")
-        return True
-    except (AgentUnavailable, AgentError):
-        return False
+    def _release_lock(self) -> None:
+        if self._lock_fd is not None:
+            os.close(self._lock_fd)  # closing releases the flock
+            self._lock_fd = None
 
 
 class IpcClient:

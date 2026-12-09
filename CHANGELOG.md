@@ -11,3 +11,8 @@ All notable changes are documented here. Versions follow [SemVer](https://semver
 - Background agent as a systemd user service; tray icon; desktop notifications on failure.
 - Google account connection, storage quota, upload speed limit (with schedules).
 - AppImage with bundled rclone; update check and SHA-256-verified self-update.
+### Security
+- Settings and Google token files are private (0600, folder 0700) from the first byte.
+- Only one background agent can run per user (lock file), even after a crash.
+- Drive targets that overlap another folder (or its `.versions`) or contain `.`/`..` are
+  refused by the app and by the agent.

@@ -144,5 +144,5 @@ def test_scan_state_mapping() -> None:
 
 def test_unit_file_quotes_paths() -> None:
     unit = render_unit(["/home/d/Apps/Drive Sync.AppImage", "agent"])
-    assert "ExecStart='/home/d/Apps/Drive Sync.AppImage' agent" in unit
+    assert 'ExecStart="/home/d/Apps/Drive Sync.AppImage" "agent"' in unit
     assert "WantedBy=default.target" in unit

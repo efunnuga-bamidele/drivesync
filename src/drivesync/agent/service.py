@@ -90,7 +90,18 @@ class Agent:
         self._paused_until: float | None = None
         self._last_error: dict[str, str] = {}
         self.config = load_config()
+        self._unsafe: dict[str, str] = {}
+        self._check_safety()
         self._slots = threading.BoundedSemaphore(self.config.general.max_parallel)
+
+    def _check_safety(self) -> None:
+        """Never run a folder whose Drive target overlaps another (hand-edited configs too)."""
+        unsafe = self.config.unsafe_folders()
+        for fid, why in unsafe.items():
+            if self._unsafe.get(fid) != why:
+                log.error("refusing to sync folder %s: %s", fid, why)
+                self.db.add_event("error", f"Not syncing: {why}", folder_id=fid)
+        self._unsafe = unsafe
 
     # ---- lifecycle ----------------------------------------------------
     def start(self) -> None:
@@ -129,6 +140,9 @@ class Agent:
                 return
             self._paused_until = None
             for folder in self.config.folders:
+                if folder.id in self._unsafe:
+                    self._forced.pop(folder.id, None)
+                    continue
                 if not folder.enabled or folder.id in self._live:
                     continue
                 if folder.id in self._forced or self._sync_due(folder, now):
@@ -339,6 +353,8 @@ class Agent:
             raise AgentError(f"no folder with id {folder_id}")
         if folder_id not in ids:
             raise AgentError("this folder is turned off; turn it on first")
+        if folder_id in self._unsafe:
+            raise AgentError(f"Not syncing: {self._unsafe[folder_id]}")
         return [folder_id]
 
     def run_now(self, folder_id: str | None = None, force: bool = False) -> list[str]:
@@ -398,6 +414,7 @@ class Agent:
             if new.general.max_parallel != self.config.general.max_parallel:
                 self._slots = threading.BoundedSemaphore(new.general.max_parallel)
             self.config = new
+            self._check_safety()
         self._wake.set()
         log.info("configuration reloaded: %d folder(s)", len(new.folders))
         return len(new.folders)
@@ -418,7 +435,7 @@ class Agent:
                     state = FolderState.RUNNING if live.kind == KIND_SYNC else FolderState.SCANNING
                 elif paused:
                     state = FolderState.PAUSED
-                elif f.id in self._last_error:
+                elif f.id in self._unsafe or f.id in self._last_error:
                     state = FolderState.ERROR
                 else:
                     state = FolderState.IDLE
@@ -430,7 +447,11 @@ class Agent:
                         "next_run": self.next_run(f),
                         "last_run": last.finished_at if last else None,
                         "last_status": str(last.status) if last else None,
-                        "last_error": self._last_error.get(f.id),
+                        "last_error": (
+                            f"Not syncing: {self._unsafe[f.id]}"
+                            if f.id in self._unsafe
+                            else self._last_error.get(f.id)
+                        ),
                         "progress": asdict(live.progress) if live else None,
                     }
                 )

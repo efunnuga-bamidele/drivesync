@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 from pathlib import Path
 
@@ -20,6 +21,13 @@ def connect_args(general: GeneralConfig, rclone_conf: Path) -> list[str]:
     if general.client_secret.strip():
         args.append(f"client_secret={general.client_secret.strip()}")
     return [*args, "--config", str(rclone_conf)]
+
+
+def prepare_rclone_conf(conf: Path) -> None:
+    """The file will hold the Google token: private directory, file mode 0600 always."""
+    conf.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    conf.touch(mode=0o600, exist_ok=True)
+    os.chmod(conf, 0o600)  # an existing file keeps its old mode otherwise
 
 
 class GoogleAccount(QObject):
@@ -60,8 +68,7 @@ class GoogleAccount(QObject):
 
     # ---- operations -------------------------------------------------------
     def connect_account(self, general: GeneralConfig) -> None:
-        self.conf.parent.mkdir(parents=True, exist_ok=True)
-        self.conf.touch(mode=0o600, exist_ok=True)
+        prepare_rclone_conf(self.conf)
 
         def done(code: int, _status: object) -> None:
             if code == 0:
