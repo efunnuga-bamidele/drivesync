@@ -33,6 +33,9 @@ DEFAULT_EXCLUDES: tuple[str, ...] = (
     "node_modules/**",
 )
 
+# Decided by the agent at run time (stored in state.db), never written to config.toml.
+RUNTIME_ONLY_FIELDS = frozenset({"needs_resync"})
+
 MIN_INTERVAL_MINUTES = 1
 MAX_INTERVAL_MINUTES = 7 * 24 * 60
 
@@ -175,7 +178,11 @@ class AppConfig:
         return {
             "general": asdict(self.general),
             "folders": [
-                {k: (str(v) if isinstance(v, StrEnum) else v) for k, v in asdict(f).items()}
+                {
+                    k: (str(v) if isinstance(v, StrEnum) else v)
+                    for k, v in asdict(f).items()
+                    if k not in RUNTIME_ONLY_FIELDS
+                }
                 for f in self.folders
             ],
         }
@@ -183,7 +190,7 @@ class AppConfig:
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> AppConfig:
         general_keys = {f.name for f in fields(GeneralConfig)}
-        folder_keys = {f.name for f in fields(FolderConfig)}
+        folder_keys = {f.name for f in fields(FolderConfig)} - RUNTIME_ONLY_FIELDS
         general = GeneralConfig(
             **{k: v for k, v in data.get("general", {}).items() if k in general_keys}
         )
