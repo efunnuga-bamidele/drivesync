@@ -18,8 +18,9 @@ def main(argv: list[str] | None = None) -> int:
     agent.add_argument("-v", "--verbose", action="store_true")
 
     ctl = sub.add_parser("ctl", help="send a command to the running agent")
-    ctl.add_argument("cmd", choices=["status", "run_now", "scan", "pause", "resume", "reload",
-                                     "cancel"])
+    ctl.add_argument(
+        "cmd", choices=["status", "run_now", "scan", "pause", "resume", "reload", "cancel"]
+    )
     ctl.add_argument("--folder", dest="folder_id")
     ctl.add_argument("--minutes", type=int, default=60)
     ctl.add_argument("--force", action="store_true")
@@ -49,8 +50,10 @@ def main(argv: list[str] | None = None) -> int:
         try:
             print(json.dumps(IpcClient(socket_path()).call(args.cmd, **extra), indent=2))
         except AgentUnavailable:
-            print("The DriveSync agent is not running. Start it with: drivesync install-service",
-                  file=sys.stderr)
+            print(
+                "The DriveSync agent is not running. Start it with: drivesync install-service",
+                file=sys.stderr,
+            )
             return 1
         except AgentError as exc:
             print(f"Error: {exc}", file=sys.stderr)

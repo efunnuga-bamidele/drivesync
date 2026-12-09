@@ -94,6 +94,11 @@ class FolderConfig:
     needs_resync: bool = True
     id: str = field(default_factory=lambda: uuid.uuid4().hex[:8])
 
+    def __post_init__(self) -> None:
+        # Qt widgets and TOML hand back plain strings; keep enum identity checks valid.
+        self.mode = Mode(self.mode)
+        self.compare = Compare(self.compare)
+
     @property
     def name(self) -> str:
         return Path(self.local_path).name or self.local_path
@@ -113,9 +118,7 @@ class FolderConfig:
         elif ".." in Path(remote).parts:
             errors.append("The Drive folder may not contain '..'.")
         if not MIN_INTERVAL_MINUTES <= self.interval_minutes <= MAX_INTERVAL_MINUTES:
-            errors.append(
-                f"Frequency must be between {MIN_INTERVAL_MINUTES} minute and 7 days."
-            )
+            errors.append(f"Frequency must be between {MIN_INTERVAL_MINUTES} minute and 7 days.")
         if self.version_retention_days < 1:
             errors.append("Keep old versions for at least 1 day.")
         return errors

@@ -123,7 +123,9 @@ class Agent:
     def tick(self) -> None:
         now = self.clock()
         with self._lock:
-            if self._paused_until is not None and (self._paused_until == 0 or now < self._paused_until):
+            if self._paused_until is not None and (
+                self._paused_until == 0 or now < self._paused_until
+            ):
                 return
             self._paused_until = None
             for folder in self.config.folders:
@@ -157,7 +159,9 @@ class Agent:
         self._live[folder.id] = live
         target = self._do_sync if kind == KIND_SYNC else self._do_scan
         worker = threading.Thread(
-            target=self._guarded, args=(target, folder, live, force), daemon=True,
+            target=self._guarded,
+            args=(target, folder, live, force),
+            daemon=True,
             name=f"{kind}-{folder.id}",
         )
         self._workers = [w for w in self._workers if w.is_alive()] + [worker]
@@ -193,31 +197,36 @@ class Agent:
         folder = self._effective(folder)
         general = self.config.general
         run_id = self.db.start_run(folder.id, KIND_SYNC, self.clock())
-        self.db.add_event("info", f"Sync started ({folder.mode})", run_id=run_id,
-                          folder_id=folder.id)
+        self.db.add_event(
+            "info", f"Sync started ({folder.mode})", run_id=run_id, folder_id=folder.id
+        )
 
         def on_event(ev: LogEvent, summary: RunSummary) -> None:
             p = live.progress
             p.bytes, p.total_bytes, p.eta = summary.bytes, summary.total_bytes, summary.eta
             p.files_done = len(summary.new) + len(summary.updated) + len(summary.deleted)
             if ev.kind is EventKind.ERROR:
-                self.db.add_event("error", ev.message, run_id=run_id, folder_id=folder.id,
-                                  path=ev.path)
+                self.db.add_event(
+                    "error", ev.message, run_id=run_id, folder_id=folder.id, path=ev.path
+                )
 
-        result = run_sync(general, folder, self.paths, on_event=on_event, cancel=live.cancel,
-                          force=force)
+        result = run_sync(
+            general, folder, self.paths, on_event=on_event, cancel=live.cancel, force=force
+        )
         self._record_sync(folder, run_id, result)
 
     def _record_sync(self, folder: FolderConfig, run_id: int, result: JobResult) -> None:
         s = result.summary
         for path, size in s.new.items():
             self.db.mark_synced(folder.id, path, size, "new")
-            self.db.add_event("info", "Uploaded new file", run_id=run_id, folder_id=folder.id,
-                              path=path)
+            self.db.add_event(
+                "info", "Uploaded new file", run_id=run_id, folder_id=folder.id, path=path
+            )
         for path, size in s.updated.items():
             self.db.mark_synced(folder.id, path, size, "updated")
-            self.db.add_event("info", "Updated changed file", run_id=run_id,
-                              folder_id=folder.id, path=path)
+            self.db.add_event(
+                "info", "Updated changed file", run_id=run_id, folder_id=folder.id, path=path
+            )
         for path in s.deleted:
             self.db.forget_file(folder.id, path)
             self.db.add_event("info", "Deleted", run_id=run_id, folder_id=folder.id, path=path)
@@ -230,9 +239,16 @@ class Agent:
         else:
             status = RunStatus.FAILED
         error = None if status is RunStatus.SUCCESS else result.error_text()
-        self.db.finish_run(run_id, status, files_new=len(s.new), files_updated=len(s.updated),
-                           files_deleted=len(s.deleted), bytes_=s.bytes, error=error,
-                           now=self.clock())
+        self.db.finish_run(
+            run_id,
+            status,
+            files_new=len(s.new),
+            files_updated=len(s.updated),
+            files_deleted=len(s.deleted),
+            bytes_=s.bytes,
+            error=error,
+            now=self.clock(),
+        )
         self.db.prune_events()
 
         if status is RunStatus.SUCCESS:
@@ -240,8 +256,7 @@ class Agent:
             if folder.mode is Mode.TWO_WAY:
                 self.db.set_meta(f"bisync_ready:{folder.id}", "1")
             msg = f"{len(s.new)} new, {len(s.updated)} updated, {len(s.deleted)} deleted"
-            self.db.add_event("info", f"Sync finished: {msg}", run_id=run_id,
-                              folder_id=folder.id)
+            self.db.add_event("info", f"Sync finished: {msg}", run_id=run_id, folder_id=folder.id)
             if self.config.general.notify_on_success and changes:
                 self.notifier.notify(f"{folder.name} synced", msg)
             if changes and self._scan_older_than(folder, RESCAN_AFTER_CHANGES_S):
@@ -249,16 +264,16 @@ class Agent:
             self._maybe_purge(folder)
         elif status is RunStatus.FAILED:
             self._last_error[folder.id] = error or "failed"
-            self.db.add_event("error", f"Sync failed: {error}", run_id=run_id,
-                              folder_id=folder.id)
+            self.db.add_event("error", f"Sync failed: {error}", run_id=run_id, folder_id=folder.id)
             if self.config.general.notify_on_failure:
                 self.notifier.notify(f"{folder.name}: sync failed", error or "", critical=True)
 
     def _do_scan(self, folder: FolderConfig, live: _Live, _force: bool) -> None:
         scan = run_check(self.config.general, folder, self.paths, cancel=live.cancel)
         if not scan.ok:
-            self.db.add_event("warning", f"File status scan failed: {scan.error}",
-                              folder_id=folder.id)
+            self.db.add_event(
+                "warning", f"File status scan failed: {scan.error}", folder_id=folder.id
+            )
             return
         self.db.apply_scan(
             folder.id, [(path, map_scan_state(folder, raw, path)) for raw, path in scan.entries]
@@ -274,8 +289,11 @@ class Agent:
         result = run_purge(self.config.general, folder, self.paths)
         self.db.set_meta(f"purged:{folder.id}", str(self.clock()))
         if result is not None and not result.ok:
-            self.db.add_event("warning", f"Old-version clean-up failed: {result.error_text()}",
-                              folder_id=folder.id)
+            self.db.add_event(
+                "warning",
+                f"Old-version clean-up failed: {result.error_text()}",
+                folder_id=folder.id,
+            )
 
     def _scan_older_than(self, folder: FolderConfig, seconds: float) -> bool:
         last = self._meta_float(f"scanned:{folder.id}")
@@ -364,8 +382,11 @@ class Agent:
             old = {f.id: f for f in self.config.folders}
             for f in new.folders:
                 prev = old.get(f.id)
-                if prev and (prev.local_path != f.local_path or prev.remote_path != f.remote_path
-                             or prev.mode != f.mode):
+                if prev and (
+                    prev.local_path != f.local_path
+                    or prev.remote_path != f.remote_path
+                    or prev.mode != f.mode
+                ):
                     self.db.set_meta(f"bisync_ready:{f.id}", "0")
                     self._scan_requested.add(f.id)
             new_ids = {f.id for f in new.folders}
@@ -401,16 +422,18 @@ class Agent:
                     state = FolderState.ERROR
                 else:
                     state = FolderState.IDLE
-                folders.append({
-                    "id": f.id,
-                    "name": f.name,
-                    "state": str(state),
-                    "next_run": self.next_run(f),
-                    "last_run": last.finished_at if last else None,
-                    "last_status": str(last.status) if last else None,
-                    "last_error": self._last_error.get(f.id),
-                    "progress": asdict(live.progress) if live else None,
-                })
+                folders.append(
+                    {
+                        "id": f.id,
+                        "name": f.name,
+                        "state": str(state),
+                        "next_run": self.next_run(f),
+                        "last_run": last.finished_at if last else None,
+                        "last_status": str(last.status) if last else None,
+                        "last_error": self._last_error.get(f.id),
+                        "progress": asdict(live.progress) if live else None,
+                    }
+                )
             return {
                 "paused": paused,
                 "paused_until": self._paused_until,

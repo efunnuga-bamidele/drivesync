@@ -21,8 +21,12 @@ P = Paths(rclone="rclone", rclone_config=Path("/c/rclone.conf"), bisync_workdir=
 
 
 def folder(**kw: object) -> FolderConfig:
-    base: dict[str, object] = {"local_path": "/home/d/Documents", "remote_path": "Backups/Docs",
-                               "id": "abc", "excludes": ["*.tmp"]}
+    base: dict[str, object] = {
+        "local_path": "/home/d/Documents",
+        "remote_path": "Backups/Docs",
+        "id": "abc",
+        "excludes": ["*.tmp"],
+    }
     base.update(kw)
     return FolderConfig(**base)  # type: ignore[arg-type]
 

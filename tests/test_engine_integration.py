@@ -117,7 +117,11 @@ def test_check_reports_each_state(make_folder, local_general: GeneralConfig, pat
     scan = run_check(local_general, f, paths)
     assert scan.ok, scan.error
     states = dict((p, s) for s, p in scan.entries)
-    assert states == {"new.txt": "local_only", "only_drive.txt": "remote_only", "same.txt": "differ"}
+    assert states == {
+        "new.txt": "local_only",
+        "only_drive.txt": "remote_only",
+        "same.txt": "differ",
+    }
 
 
 def test_purge_removes_only_old_versions(

@@ -83,9 +83,7 @@ class IpcServer:
             self._server = _Server(str(self.path), self._dispatch)
         finally:
             os.umask(old_umask)
-        self._thread = threading.Thread(
-            target=self._server.serve_forever, name="ipc", daemon=True
-        )
+        self._thread = threading.Thread(target=self._server.serve_forever, name="ipc", daemon=True)
         self._thread.start()
         log.info("listening on %s", self.path)
 

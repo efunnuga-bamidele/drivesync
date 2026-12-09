@@ -174,9 +174,7 @@ def run_check(
     return ScanResult(True, entries)
 
 
-def run_purge(
-    general: GeneralConfig, folder: FolderConfig, paths: Paths
-) -> JobResult | None:
+def run_purge(general: GeneralConfig, folder: FolderConfig, paths: Paths) -> JobResult | None:
     """Delete versions older than the retention period. Returns the first failure."""
     last: JobResult | None = None
     for cmd in build_purge_commands(general, folder, paths):

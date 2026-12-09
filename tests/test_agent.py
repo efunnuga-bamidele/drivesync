@@ -89,8 +89,9 @@ def test_run_now_pause_resume(setup) -> None:  # type: ignore[no-untyped-def]
 
 def test_failure_notifies_and_sets_error(setup) -> None:  # type: ignore[no-untyped-def]
     agent, folder, db, _c, notifier, holder = setup
-    broken = FolderConfig(local_path="/does/not/exist", remote_path=folder.remote_path,
-                          id=folder.id, versions=False)
+    broken = FolderConfig(
+        local_path="/does/not/exist", remote_path=folder.remote_path, id=folder.id, versions=False
+    )
     holder["cfg"] = AppConfig(general=GeneralConfig(remote_name=""), folders=[broken])
     agent.reload()
     agent.tick()

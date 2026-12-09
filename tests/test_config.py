@@ -34,8 +34,10 @@ def test_missing_file_gives_defaults() -> None:
 
 def test_unknown_keys_are_ignored(tmp_path: Path) -> None:
     cfg = AppConfig.from_dict(
-        {"general": {"future_option": 1}, "folders": [{"local_path": "/x", "remote_path": "y",
-                                                       "later": True}]}
+        {
+            "general": {"future_option": 1},
+            "folders": [{"local_path": "/x", "remote_path": "y", "later": True}],
+        }
     )
     assert cfg.folders[0].remote_path == "y"
 
