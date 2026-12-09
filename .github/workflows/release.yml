@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-22.04 # older glibc = AppImage runs on more distros
     env:
       QT_QPA_PLATFORM: offscreen
-      RCLONE_VERSION: "1.69.1"
+      RCLONE_PIN: "1.69.1"
     steps:
       - uses: actions/checkout@v4
 
@@ -39,12 +39,12 @@ jobs:
 
       - name: Test before release
         run: |
-          base="https://github.com/rclone/rclone/releases/download/v${RCLONE_VERSION}"
-          zip="rclone-v${RCLONE_VERSION}-linux-amd64.zip"
+          base="https://github.com/rclone/rclone/releases/download/v${RCLONE_PIN}"
+          zip="rclone-v${RCLONE_PIN}-linux-amd64.zip"
           curl -fsSLO "$base/$zip"
           curl -fsSL "$base/SHA256SUMS" | grep " $zip\$" | sha256sum -c -
           unzip -q "$zip"
-          DRIVESYNC_RCLONE="$PWD/rclone-v${RCLONE_VERSION}-linux-amd64/rclone" make lint typecheck test
+          DRIVESYNC_RCLONE="$PWD/rclone-v${RCLONE_PIN}-linux-amd64/rclone" make lint typecheck test
 
       - name: Build AppImage
         run: ./scripts/build_appimage.sh

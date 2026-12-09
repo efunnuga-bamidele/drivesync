@@ -23,8 +23,10 @@ def test_appimage_installs_entry_and_icon(monkeypatch: pytest.MonkeyPatch, tmp_p
     assert desktop.ensure_desktop_entry() is True
     text = desktop.desktop_file_path().read_text()
     assert 'Exec="/home/d/Applications/DriveSync.AppImage"' in text
-    assert "Icon=drivesync" in text
+    assert f"Icon={desktop.png_icon_path()}" in text
+    assert "StartupWMClass=DriveSync" in text
     assert desktop.icon_path().read_bytes().startswith(b"<svg")
+    assert desktop.png_icon_path().read_bytes().startswith(b"\x89PNG")
 
 
 def test_moved_appimage_updates_entry(monkeypatch: pytest.MonkeyPatch) -> None:

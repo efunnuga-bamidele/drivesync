@@ -2,6 +2,16 @@
 
 All notable changes are documented here. Versions follow [SemVer](https://semver.org).
 
+## [0.1.2] — unreleased
+### Fixed
+- Dock/taskbar showed a question-mark icon: the menu entry now uses an absolute icon
+  path (PNG + SVG installed) and the X11 window class `DriveSync`; desktop caches are refreshed.
+- Failed syncs now show rclone's own error text (e.g. bad configuration) instead of only
+  "exited with code 1".
+- AppImage uses the system font libraries, so newer fontconfig setups print no warnings.
+- CI/release: the pinned rclone version variable is now `RCLONE_PIN`; rclone read the old
+  `RCLONE_VERSION` as its own `--version` flag and refused to run.
+
 ## [0.1.1] — unreleased
 ### Fixed
 - Start-up warning "Failed to register with host portal … App info not found for

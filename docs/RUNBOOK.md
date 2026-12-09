@@ -78,6 +78,6 @@ drivesync uninstall-service
 rm -rf ~/.config/drivesync ~/.local/share/drivesync   # settings, token, history
 rm ~/Applications/DriveSync.AppImage
 rm ~/.local/share/applications/drivesync.desktop \
-   ~/.local/share/icons/hicolor/scalable/apps/drivesync.svg   # menu entry + icon
+   ~/.local/share/icons/hicolor/*/apps/drivesync.*   # menu entry + icons
 ```
 Your files on this computer and on Google Drive are not touched.

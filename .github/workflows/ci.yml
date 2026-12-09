@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       QT_QPA_PLATFORM: offscreen
-      RCLONE_VERSION: "1.69.1"
+      RCLONE_PIN: "1.69.1"
     steps:
       - uses: actions/checkout@v4
 
@@ -31,12 +31,12 @@ jobs:
 
       - name: Install rclone (pinned, checksum-verified)
         run: |
-          base="https://github.com/rclone/rclone/releases/download/v${RCLONE_VERSION}"
-          zip="rclone-v${RCLONE_VERSION}-linux-amd64.zip"
+          base="https://github.com/rclone/rclone/releases/download/v${RCLONE_PIN}"
+          zip="rclone-v${RCLONE_PIN}-linux-amd64.zip"
           curl -fsSLO "$base/$zip"
           curl -fsSL "$base/SHA256SUMS" | grep " $zip\$" | sha256sum -c -
           unzip -q "$zip"
-          echo "DRIVESYNC_RCLONE=$PWD/rclone-v${RCLONE_VERSION}-linux-amd64/rclone" >> "$GITHUB_ENV"
+          echo "DRIVESYNC_RCLONE=$PWD/rclone-v${RCLONE_PIN}-linux-amd64/rclone" >> "$GITHUB_ENV"
 
       - name: Install
         run: pip install -e ".[dev]"

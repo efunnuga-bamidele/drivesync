@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "drivesync"
-version = "0.1.1"
+version = "0.1.2"
 description = "Desktop app that keeps chosen folders backed up and synchronised with Google Drive (rclone-powered)."
 readme = "README.md"
 license = { text = "MIT" }

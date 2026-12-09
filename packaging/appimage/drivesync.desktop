@@ -8,4 +8,4 @@ Icon=drivesync
 Terminal=false
 Categories=Utility;FileTools;Network;
 Keywords=google;drive;backup;sync;cloud;
-StartupWMClass=drivesync
+StartupWMClass=DriveSync

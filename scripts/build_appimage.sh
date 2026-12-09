@@ -4,7 +4,8 @@
 # Needs: python3 with the project + pyinstaller installed, curl, unzip, sha256sum.
 set -euo pipefail
 
-RCLONE_VERSION="${RCLONE_VERSION:-1.69.1}"
+# Not RCLONE_*: rclone treats every RCLONE_* environment variable as one of its flags.
+RCLONE_PIN="${RCLONE_PIN:-1.69.1}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 CACHE="$ROOT/.cache/build"
 APPDIR="$ROOT/packaging/appimage/AppDir"
@@ -18,17 +19,17 @@ mkdir -p "$CACHE" "$DIST"
 rm -rf "$APPDIR" "$ROOT/build/pyinstaller"
 
 # --- rclone (pinned, verified) ------------------------------------------------
-RCLONE_ZIP="rclone-v${RCLONE_VERSION}-linux-amd64.zip"
-RCLONE_BASE="https://github.com/rclone/rclone/releases/download/v${RCLONE_VERSION}"
+RCLONE_ZIP="rclone-v${RCLONE_PIN}-linux-amd64.zip"
+RCLONE_BASE="https://github.com/rclone/rclone/releases/download/v${RCLONE_PIN}"
 if [[ ! -f "$CACHE/$RCLONE_ZIP" ]]; then
-  log "Downloading rclone ${RCLONE_VERSION}"
+  log "Downloading rclone ${RCLONE_PIN}"
   curl -fsSL -o "$CACHE/$RCLONE_ZIP" "$RCLONE_BASE/$RCLONE_ZIP"
 fi
 curl -fsSL -o "$CACHE/rclone-SHA256SUMS" "$RCLONE_BASE/SHA256SUMS"
 (cd "$CACHE" && grep " ${RCLONE_ZIP}\$" rclone-SHA256SUMS | sha256sum -c -) \
   || { echo "rclone checksum mismatch" >&2; exit 1; }
 unzip -qo "$CACHE/$RCLONE_ZIP" -d "$CACHE"
-RCLONE_BIN="$CACHE/rclone-v${RCLONE_VERSION}-linux-amd64/rclone"
+RCLONE_BIN="$CACHE/rclone-v${RCLONE_PIN}-linux-amd64/rclone"
 
 # --- appimagetool --------------------------------------------------------------
 TOOL="$CACHE/appimagetool-x86_64.AppImage"
