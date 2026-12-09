@@ -1,6 +1,6 @@
 # Project state
 
-**Version:** 0.1.0 (unreleased) · **Branch:** `feat/drivesync-v0.1` · **Updated:** 2026-12-09
+**Version:** 0.1.1 (unreleased) · **Branch:** `feat/drivesync-v0.1` · **Updated:** 2026-12-09
 
 ## Done
 - Sync engine on rclone: one-way backup (copy/sync + versions), two-way (bisync), checks,

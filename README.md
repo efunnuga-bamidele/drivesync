@@ -73,6 +73,7 @@ drivesync uninstall-service
 | Google sign-in token (`rclone.conf`, 0600) | `~/.config/drivesync/` |
 | History and file status (`state.db`), logs | `~/.local/share/drivesync/` |
 | Background service | `~/.config/systemd/user/drivesync-agent.service` |
+| Applications-menu entry and icon (added on first launch) | `~/.local/share/applications/drivesync.desktop` |
 
 ## Development
 

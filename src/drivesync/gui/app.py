@@ -14,6 +14,7 @@ from PySide6.QtWidgets import QApplication, QMessageBox, QSystemTrayIcon
 from drivesync import APP_NAME, __version__, updater
 from drivesync.config import AppConfig, db_path, rclone_config_path, socket_path
 from drivesync.db import StateDB
+from drivesync.desktop import DESKTOP_ID, ensure_desktop_entry
 from drivesync.engine.rclone import RcloneNotFound, find_rclone
 from drivesync.gui.account import GoogleAccount
 from drivesync.gui.controller import AgentController, ensure_agent_running
@@ -55,10 +56,13 @@ def _already_running() -> bool:
 
 def run_gui() -> int:
     logging.basicConfig(level=logging.INFO)
+    # Must happen before QApplication exists: Qt registers the app with the desktop
+    # portal at start-up using this name, and the portal needs a matching menu entry.
+    if ensure_desktop_entry():
+        QApplication.setDesktopFileName(DESKTOP_ID)
     app = QApplication(sys.argv)
     app.setApplicationName(APP_NAME)
     app.setApplicationVersion(__version__)
-    app.setDesktopFileName("drivesync")
     app.setQuitOnLastWindowClosed(False)
 
     if _already_running():

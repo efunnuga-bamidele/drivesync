@@ -77,5 +77,7 @@ can be deleted safely; it is rebuilt on the next scan.
 drivesync uninstall-service
 rm -rf ~/.config/drivesync ~/.local/share/drivesync   # settings, token, history
 rm ~/Applications/DriveSync.AppImage
+rm ~/.local/share/applications/drivesync.desktop \
+   ~/.local/share/icons/hicolor/scalable/apps/drivesync.svg   # menu entry + icon
 ```
 Your files on this computer and on Google Drive are not touched.

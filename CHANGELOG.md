@@ -2,6 +2,12 @@
 
 All notable changes are documented here. Versions follow [SemVer](https://semver.org).
 
+## [0.1.1] — unreleased
+### Fixed
+- Start-up warning "Failed to register with host portal … App info not found for
+  'drivesync'": the AppImage now adds DriveSync (with its icon) to your applications
+  menu on first launch, and refreshes the entry if the AppImage is moved.
+
 ## [0.1.0] — unreleased
 ### Added
 - Folder list with per-folder mode (one-way backup or two-way sync), frequency, change
