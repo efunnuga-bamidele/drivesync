@@ -1,0 +1,13 @@
+# Changelog
+
+All notable changes are documented here. Versions follow [SemVer](https://semver.org).
+
+## [0.1.0] — unreleased
+### Added
+- Folder list with per-folder mode (one-way backup or two-way sync), frequency, change
+  detection (size+time or checksum), exclusions, optional old versions with retention.
+- Uploads only new or changed files; optional mirroring of deletions for backups.
+- Files tab showing every file's sync status; Activity tab with run history.
+- Background agent as a systemd user service; tray icon; desktop notifications on failure.
+- Google account connection, storage quota, upload speed limit (with schedules).
+- AppImage with bundled rclone; update check and SHA-256-verified self-update.

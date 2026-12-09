@@ -1,0 +1,5 @@
+#!/bin/sh
+# AppImage entry: run the bundled DriveSync (rclone is bundled next to it).
+HERE="$(dirname "$(readlink -f "$0")")"
+export APPDIR="${APPDIR:-$HERE}"
+exec "$HERE/usr/lib/drivesync/drivesync" "$@"
