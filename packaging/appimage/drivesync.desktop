@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=DriveSync
+GenericName=Google Drive backup
+Comment=Back up and sync folders with Google Drive
+Exec=drivesync
+Icon=drivesync
+Terminal=false
+Categories=Utility;FileTools;Network;
+Keywords=google;drive;backup;sync;cloud;
+StartupWMClass=DriveSync
