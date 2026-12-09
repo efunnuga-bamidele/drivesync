@@ -105,11 +105,14 @@ def run_rclone(
     reader = threading.Thread(target=drain_stdout, daemon=True)
     reader.start()
     needs_resync = needs_force = False
+    plain_tail: list[str] = []  # rclone prints start-up failures as plain text, not JSON
     assert proc.stderr is not None
     for line in proc.stderr:
         ev = parse_log_line(line)
         if ev is None:
             continue
+        if not line.lstrip().startswith("{"):
+            plain_tail = [*plain_tail[-19:], ev.message]
         lower = ev.message.lower()
         needs_resync = needs_resync or any(h in lower for h in _RESYNC_HINTS)
         needs_force = needs_force or any(h in lower for h in _FORCE_HINTS)
@@ -118,6 +121,11 @@ def run_rclone(
             on_event(ev, summary)
     code = proc.wait()
     reader.join(timeout=5)
+    if code != 0 and not summary.errors and plain_tail:
+        # Keep the first error-looking line (e.g. "Error: unknown flag: --x"), not usage text.
+        lines = [t for t in plain_tail if t.strip()]
+        picked = next((t for t in lines if "error" in t.lower() or "fatal" in t.lower()), lines[0])
+        summary.errors.append(picked)
     return JobResult(
         exit_code=code,
         summary=summary,

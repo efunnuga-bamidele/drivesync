@@ -57,6 +57,11 @@ log "Assembling AppDir"
 mkdir -p "$APPDIR/usr/lib" "$APPDIR/usr/bin" "$APPDIR/usr/share/applications" \
   "$APPDIR/usr/share/icons/hicolor/scalable/apps"
 cp -a "$ROOT/build/pyinstaller/dist/drivesync" "$APPDIR/usr/lib/drivesync"
+# Use the desktop's own font stack: a bundled (older) fontconfig cannot parse newer
+# /etc/fonts configs and prints warnings; freetype/expat must match it, so they go too.
+# These libraries are present on every Linux desktop (AppImage "excludelist").
+find "$APPDIR/usr/lib/drivesync" \( -name 'libfontconfig.so*' -o -name 'libfreetype.so*' \
+  -o -name 'libexpat.so*' \) -print -delete
 cp "$RCLONE_BIN" "$APPDIR/usr/bin/rclone"
 cp "$ROOT/packaging/appimage/AppRun" "$APPDIR/AppRun"
 cp "$ROOT/packaging/appimage/drivesync.desktop" "$APPDIR/drivesync.desktop"

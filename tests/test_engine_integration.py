@@ -143,3 +143,12 @@ def test_purge_without_versions_folder_is_not_an_error(
     f = make_folder()
     res = run_purge(local_general, f, paths)
     assert res is not None
+
+
+def test_plain_text_startup_errors_are_reported(make_folder, paths: Paths) -> None:
+    from drivesync.engine.jobs import run_rclone
+
+    f = make_folder()
+    res = run_rclone([paths.rclone, "copy", f.local_path, f.remote_path, "--bogus-flag"])
+    assert not res.ok
+    assert "unknown flag" in res.error_text()
